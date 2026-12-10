@@ -1,19 +1,24 @@
-﻿namespace EmployeeLab6.Domain {
+﻿namespace EmployeeLab6.Domain
+{
     /// <summary>
-    /// Определяет контракт стратегии расчёта выплаты через банк.
+    /// Определяет общий контракт стратегии расчёта выплаты сотрудника через банковский сервис.
     /// </summary>
-    public interface IBankService {
+    public interface IBankService
+    {
         /// <summary>
-        /// Получает название банковского сервиса.
+        /// Получает название банковского сервиса для отображения пользователю.
         /// </summary>
-        /// <value>Название банка для отображения пользователю.</value>
+        /// <value>Строка с наименованием банковского сервиса.</value>
         string Name { get; }
+
         /// <summary>
-        /// Рассчитывает сумму к перечислению по правилам текущей стратегии.
+        /// Вычисляет итоговую сумму к перечислению сотруднику по правилам выбранного банковского сервиса.
         /// </summary>
-        /// <param name="baseSalary">Конечная неотрицательная месячная зарплата до комиссии.</param>
-        /// <returns>Сумма к перечислению после удержания комиссии.</returns>
-        /// <exception cref="System.ArgumentOutOfRangeException">Зарплата отрицательная, бесконечная или равна NaN.</exception>
+        /// <param name="baseSalary">Базовая месячная зарплата сотрудника до расчёта.</param>
+        /// <returns>Итоговая сумма к перечислению.</returns>
+        /// <exception cref="System.ArgumentOutOfRangeException">
+        /// Выбрасывается, если передана отрицательная, бесконечная или некорректная (NaN) сумма.
+        /// </exception>
         double CalculateSalary(double baseSalary);
     }
 }

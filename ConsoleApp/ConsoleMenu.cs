@@ -1,169 +1,299 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Globalization;
 using EmployeeLab6.Application;
-using EmployeeLab6.Domain;
-namespace EmployeeLab6.ConsoleApp {
-    // Меню переводит ввод в вызовы каталога; комиссии здесь не вычисляются.
-    /// <summary>
-    /// Читает команды и данные из консоли, передаёт операции каталогу и выводит результат.
-    /// </summary>
-    internal sealed class ConsoleMenu {
-        private readonly EmployeeCatalog _catalog;
-        /// <summary>
-        /// Подключает каталог, с которым будет работать меню.
-        /// </summary>
-        /// <param name="catalog">Созданный точкой сборки каталог сотрудников.</param>
-        internal ConsoleMenu(EmployeeCatalog catalog) { _catalog = catalog; }
-        /// <summary>
-        /// Показывает меню и обрабатывает команды до выбора выхода или завершения ввода.
-        /// </summary>
-        internal void Run() {
-            while (true) {
-                Console.WriteLine("\n1 — Добавить; 2 — Английский; 3 — Степень; 4 — Банк; 5 — Список; 0 — Выход");
+
+namespace EmployeeLab6.ConsoleApp
+{
+    internal class ConsoleMenu
+    {
+        private readonly IEmployeeCatalog _catalog;
+
+        internal ConsoleMenu(IEmployeeCatalog catalog)
+        {
+            if (catalog == null)
+            {
+                throw new ArgumentNullException(nameof(catalog));
+            }
+
+            _catalog = catalog;
+        }
+
+        internal void Run()
+        {
+            while (true)
+            {
+                Console.WriteLine();
+                Console.WriteLine("1 - Добавить сотрудника");
+                Console.WriteLine("2 - Добавить английский Intermediate");
+                Console.WriteLine("3 - Добавить учёную степень");
+                Console.WriteLine("4 - Сменить банк");
+                Console.WriteLine("5 - Показать сотрудников и выплаты");
+                Console.WriteLine("0 - Выход");
+
                 string command = Ask("Команда: ");
-                if (command == null || command == "0") return; // EOF тоже завершает меню.
-                switch (command) {
-                    case "1": Add(); break;
-                    case "2": English(); break;
-                    case "3": Degree(); break;
-                    case "4": ChangeBank(); break;
-                    case "5": Show(); break;
-                    default: Console.WriteLine("Неизвестная команда."); break;
+                if (command == null || command == "0")
+                {
+                    return;
+                }
+
+                switch (command)
+                {
+                    case "1":
+                        AddEmployee();
+                        break;
+                    case "2":
+                        AddEnglish();
+                        break;
+                    case "3":
+                        AddDegree();
+                        break;
+                    case "4":
+                        ChangeBank();
+                        break;
+                    case "5":
+                        ShowEmployees();
+                        break;
+                    default:
+                        Console.WriteLine("Выберите пункт меню от 0 до 5.");
+                        break;
                 }
             }
         }
-        /// <summary>
-        /// Читает данные нового сотрудника, создаёт экземпляр выбранной должности и передаёт его каталогу.
-        /// </summary>
-        /// <remarks>При неверном вводе или отсутствии выбранного банка каталог не изменяется.</remarks>
-        private void Add() {
+
+        private void AddEmployee()
+        {
             string name = Ask("Имя: ");
-            if (string.IsNullOrWhiteSpace(name)) { Console.WriteLine("Введите имя."); return; }
-            string role = Ask("Должность: 1 — инженер, 2 — менеджер, 3 — научный сотрудник: ");
-            if (role != "1" && role != "2" && role != "3") { Console.WriteLine("Нет такой должности."); return; }
-            string input = Ask("Зарплата: ");
-            double salary;
-            // Используем десятичный разделитель текущей культуры.
-            if (!double.TryParse(input, NumberStyles.Float, CultureInfo.CurrentCulture, out salary)
-                || !SalaryValidation.IsValid(salary)) { Console.WriteLine("Введите конечную неотрицательную сумму."); return; }
-            IBankService bank = ChooseBank();
-            if (bank == null) return;
-            // Общий тип позволяет передать сотрудника любой должности в каталог.
-            Employee employee;
-            switch (role) {
-                case "1": employee = new Engineer(name, salary, bank); break;
-                case "2": employee = new Manager(name, salary, bank); break;
-                default: employee = new Scientist(name, salary, bank); break;
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                Console.WriteLine("Имя не может быть пустым.");
+                return;
             }
-            _catalog.Add(employee);
+
+            int positionIndex = ChooseFromList("Должность:", _catalog.GetPositionNames());
+            if (positionIndex == -1)
+            {
+                return;
+            }
+
+            string salaryInput = Ask("Месячная зарплата: ");
+            if (string.IsNullOrWhiteSpace(salaryInput))
+            {
+                Console.WriteLine("Зарплата не введена.");
+                return;
+            }
+
+            // Приводим запятую к точке, чтобы принимались оба формата дробных чисел.
+            string normalizedSalary = salaryInput.Replace(',', '.');
+            double salary;
+            bool isParsed = double.TryParse(
+                normalizedSalary,
+                NumberStyles.Float,
+                CultureInfo.InvariantCulture,
+                out salary);
+
+            if (!isParsed || !_catalog.IsSalaryValid(salary))
+            {
+                Console.WriteLine("Введите конечное неотрицательное число.");
+                return;
+            }
+
+            int bankIndex = ChooseFromList("Банк:", _catalog.GetBankNames());
+            if (bankIndex == -1)
+            {
+                return;
+            }
+
+            _catalog.AddEmployee(name, positionIndex, salary, bankIndex);
             Console.WriteLine("Сотрудник добавлен.");
         }
-        /// <summary>
-        /// Читает необязательные сведения о сертификате и добавляет английский выбранному сотруднику.
-        /// </summary>
-        /// <remarks>Пустые поля допустимы; неверная дата отменяет добавление.</remarks>
-        private void English() {
+
+        private void AddEnglish()
+        {
             int index;
-            if (!TryChoose(out index)) return;
-            string title = Ask("Название сертификата (Enter — пропустить): ");
-            if (title == null) return;
-            string text = Ask("Дата дд.мм.гггг (Enter — пропустить): ");
-            if (text == null) return;
+            if (!TryChooseEmployee(out index))
+            {
+                return;
+            }
+
+            if (_catalog.HasEnglish(index))
+            {
+                Console.WriteLine("У этого сотрудника уже добавлен английский уровня Intermediate.");
+                return;
+            }
+
+            string title = Ask("Название сертификата (Enter - пропустить): ");
+            if (title == null)
+            {
+                return;
+            }
+
+            string dateText = Ask("Дата дд.мм.гггг (Enter - пропустить): ");
+            if (dateText == null)
+            {
+                return;
+            }
+
             DateTime? date = null;
-            if (text.Length != 0) {
-                DateTime parsed;
-                if (!DateTime.TryParseExact(text, "dd.MM.yyyy", CultureInfo.InvariantCulture,
-                    DateTimeStyles.None, out parsed) || parsed > DateTime.Today) {
-                    Console.WriteLine("Введите существующую дату не позднее сегодняшней."); return;
+            if (dateText.Length > 0)
+            {
+                DateTime parsedDate;
+                bool isValidDate = DateTime.TryParseExact(
+                    dateText,
+                    "dd.MM.yyyy",
+                    CultureInfo.InvariantCulture,
+                    DateTimeStyles.None,
+                    out parsedDate);
+
+                if (!isValidDate || parsedDate > DateTime.Today)
+                {
+                    Console.WriteLine("Введите существующую дату не позднее сегодняшнего дня.");
+                    return;
                 }
-                date = parsed;
+
+                date = parsedDate;
             }
+
             _catalog.AddEnglish(index, title, date);
-            Console.WriteLine("Английский добавлен.");
+            Console.WriteLine("Характеристика добавлена.");
         }
-        /// <summary>
-        /// Читает необязательные сведения о защите и добавляет степень выбранному сотруднику.
-        /// </summary>
-        /// <remarks>Пустые поля допустимы; неверный год отменяет добавление.</remarks>
-        private void Degree() {
+
+        private void AddDegree()
+        {
             int index;
-            if (!TryChoose(out index)) return;
-            string area = Ask("Область науки (Enter — пропустить): ");
-            if (area == null) return;
-            string title = Ask("Тема (Enter — пропустить): ");
-            if (title == null) return;
-            string text = Ask("Год защиты (Enter — пропустить): ");
-            if (text == null) return;
+            if (!TryChooseEmployee(out index))
+            {
+                return;
+            }
+
+            string area = Ask("Область науки (Enter - пропустить): ");
+            if (area == null)
+            {
+                return;
+            }
+
+            string title = Ask("Тема диссертации (Enter - пропустить): ");
+            if (title == null)
+            {
+                return;
+            }
+
+            string yearText = Ask("Год защиты (Enter - пропустить): ");
+            if (yearText == null)
+            {
+                return;
+            }
+
             int? year = null;
-            if (text.Length != 0) {
-                int parsed;
-                if (!int.TryParse(text, out parsed) || parsed < 1 || parsed > DateTime.Today.Year) {
-                    Console.WriteLine("Недопустимый год защиты."); return;
+            if (yearText.Length > 0)
+            {
+                int parsedYear;
+                bool isValidYear = int.TryParse(yearText, out parsedYear);
+
+                if (!isValidYear || parsedYear < 1 || parsedYear > DateTime.Today.Year)
+                {
+                    Console.WriteLine("Некорректный год защиты.");
+                    return;
                 }
-                year = parsed;
+
+                year = parsedYear;
             }
+
             _catalog.AddDegree(index, area, title, year);
-            Console.WriteLine("Степень добавлена.");
+            Console.WriteLine("Характеристика добавлена.");
         }
-        /// <summary>
-        /// Выбирает сотрудника и банк, затем выводит выплату по новой стратегии.
-        /// </summary>
-        private void ChangeBank() {
+
+        private void ChangeBank()
+        {
             int index;
-            if (!TryChoose(out index)) return;
-            IBankService bank = ChooseBank();
-            if (bank == null) return;
-            _catalog.ChangeBank(index, bank);
-            Console.WriteLine("Новая выплата: " + _catalog.Read(index).Payment.ToString("F2"));
-        }
-        /// <summary>
-        /// Преобразует пункт консольного меню в банковскую стратегию.
-        /// </summary>
-        /// <returns>Стратегия выбранного банка либо null при неправильном выборе или конце ввода.</returns>
-        private static IBankService ChooseBank() {
-            string choice = Ask("Банк: 1 — Сбербанк, 2 — Газпромбанк: ");
-            if (choice == "1") return new Sberbank();
-            if (choice == "2") return new Gazprombank();
-            if (choice != null) Console.WriteLine("Нет такого банка.");
-            return null;
-        }
-        /// <summary>
-        /// Показывает список и преобразует номер записи в индекс каталога.
-        /// </summary>
-        /// <param name="index">Индекс с нуля при успешном выборе; иначе минус один.</param>
-        /// <returns>Истина, если выбран существующий сотрудник; иначе ложь.</returns>
-        private bool TryChoose(out int index) {
-            index = -1;
-            Show();
-            if (_catalog.Count == 0) return false;
-            int number;
-            if (!int.TryParse(Ask("Номер сотрудника: "), out number) || number < 1 || number > _catalog.Count) {
-                Console.WriteLine("Нет сотрудника с таким номером."); return false;
+            if (!TryChooseEmployee(out index))
+            {
+                return;
             }
-            index = number - 1; // В меню нумерация с 1, в списке с 0.
+
+            int bankIndex = ChooseFromList("Новый банк:", _catalog.GetBankNames());
+            if (bankIndex == -1)
+            {
+                return;
+            }
+
+            _catalog.ChangeBank(index, bankIndex);
+            EmployeeRow updated = _catalog.Read(index);
+            Console.WriteLine("Банк изменён. Новая выплата: " + updated.Payment.ToString("F2"));
+        }
+
+        private int ChooseFromList(string title, List<string> items)
+        {
+            Console.WriteLine(title);
+            for (int i = 0; i < items.Count; i++)
+            {
+                Console.WriteLine((i + 1) + " - " + items[i]);
+            }
+
+            string input = Ask("Выбор: ");
+            int number;
+            if (!int.TryParse(input, out number) || number < 1 || number > items.Count)
+            {
+                Console.WriteLine("Неверный номер пункта.");
+                return -1;
+            }
+
+            return number - 1;
+        }
+
+        private bool TryChooseEmployee(out int index)
+        {
+            index = -1;
+
+            if (_catalog.Count == 0)
+            {
+                Console.WriteLine("Список сотрудников пуст. Сначала добавьте сотрудника.");
+                return false;
+            }
+
+            ShowEmployees();
+
+            string input = Ask("Номер сотрудника: ");
+            int number;
+            if (!int.TryParse(input, out number) || number < 1 || number > _catalog.Count)
+            {
+                Console.WriteLine("Нет сотрудника с таким номером.");
+                return false;
+            }
+
+            index = number - 1;
             return true;
         }
-        /// <summary>
-        /// Выводит снимки записей с должностью, характеристиками, банком и выплатой.
-        /// </summary>
-        private void Show() {
-            if (_catalog.Count == 0) { Console.WriteLine("Список пуст."); return; }
-            for (int i = 0; i < _catalog.Count; i++) {
+
+        private void ShowEmployees()
+        {
+            if (_catalog.Count == 0)
+            {
+                Console.WriteLine("Список сотрудников пуст.");
+                return;
+            }
+
+            for (int i = 0; i < _catalog.Count; i++)
+            {
                 EmployeeRow row = _catalog.Read(i);
-                Console.WriteLine((i + 1) + ". " + row.Name + " — " + row.Info);
-                // F2 форматирует текст, но не округляет значение в модели.
-                Console.WriteLine("   " + row.Bank + "; зарплата: " + row.Salary.ToString("F2")
-                    + "; к выплате: " + row.Payment.ToString("F2"));
+                Console.WriteLine((i + 1) + ". " + row.Name + " - " + row.Info);
+                Console.WriteLine(
+                    "   Банк: " + row.Bank +
+                    "; зарплата: " + row.Salary.ToString("F2") +
+                    "; к выплате: " + row.Payment.ToString("F2"));
             }
         }
-        /// <summary>
-        /// Показывает приглашение и читает одну строку из консоли.
-        /// </summary>
-        /// <param name="prompt">Текст приглашения перед вводом.</param>
-        /// <returns>Строка без крайних пробелов, пустая строка при нажатии Enter либо null при конце потока.</returns>
-        private static string Ask(string prompt) {
+
+        private static string Ask(string prompt)
+        {
             Console.Write(prompt);
-            return Console.ReadLine()?.Trim(); // null — конец потока, пустая строка — Enter.
+            string input = Console.ReadLine();
+            if (input == null)
+            {
+                return null;
+            }
+
+            return input.Trim();
         }
     }
 }

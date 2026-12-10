@@ -1,22 +1,33 @@
-﻿namespace EmployeeLab6.Domain {
+﻿namespace EmployeeLab6.Domain
+{
     /// <summary>
-    /// Реализует расчёт выплаты через Газпромбанк с комиссией 1,5 %.
+    /// Реализует стратегию перечисления зарплаты через сервис Газпромбанка с удержанием комиссии 1,5%.
     /// </summary>
-    public sealed class Gazprombank : IBankService {
+    public class Gazprombank : IBankService
+    {
+        private const double CommissionRate = 0.015;
+
         /// <summary>
-        /// Получает название банковской стратегии.
+        /// Получает название банковского сервиса Газпромбанк.
         /// </summary>
-        /// <value>Газпромбанк.</value>
-        public string Name => "Газпромбанк";
+        /// <value>Строка «Газпромбанк».</value>
+        public virtual string Name
+        {
+            get { return "Газпромбанк"; }
+        }
+
         /// <summary>
-        /// Удерживает комиссию Газпромбанка в размере 1,5 % месячной зарплаты.
+        /// Рассчитывает сумму к перечислению через Газпромбанк за вычетом комиссии 1,5%.
         /// </summary>
-        /// <param name="baseSalary">Конечная неотрицательная зарплата до комиссии.</param>
-        /// <returns>98,5 % исходной зарплаты без отдельного округления до копеек.</returns>
-        /// <exception cref="System.ArgumentOutOfRangeException">Зарплата отрицательная, бесконечная или равна NaN.</exception>
-        public double CalculateSalary(double baseSalary) {
-            SalaryValidation.Check(baseSalary); // Проверяем даже прямой вызов стратегии.
-            return baseSalary * (1 - 0.015); // Оставляем сумму после комиссии.
+        /// <param name="baseSalary">Базовая месячная зарплата сотрудника до удержания комиссии.</param>
+        /// <returns>Сумма к перечислению, равная 98,5% от базовой зарплаты.</returns>
+        /// <exception cref="System.ArgumentOutOfRangeException">
+        /// Выбрасывается, если передана отрицательная, бесконечная или некорректная (NaN) зарплата.
+        /// </exception>
+        public virtual double CalculateSalary(double baseSalary)
+        {
+            SalaryValidation.Check(baseSalary);
+            return baseSalary * (1.0 - CommissionRate);
         }
     }
 }

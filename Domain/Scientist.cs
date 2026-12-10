@@ -1,18 +1,29 @@
-﻿namespace EmployeeLab6.Domain {
+﻿namespace EmployeeLab6.Domain
+{
     /// <summary>
-    /// Представляет научного сотрудника и оставляет отдельный тип для будущих операций этой должности.
+    /// Представляет сотрудника на должности научного сотрудника.
+    /// Отдельный класс подготовлен для добавления уникального функционала должности в будущем.
     /// </summary>
-    public sealed class Scientist : Employee {
+    public class Scientist : Employee
+    {
         /// <summary>
-        /// Создаёт сотрудника с должностью научного сотрудника.
+        /// Создаёт нового сотрудника на должности научного сотрудника.
         /// </summary>
         /// <param name="name">Непустое имя сотрудника.</param>
-        /// <param name="salary">Конечная неотрицательная зарплата до комиссии.</param>
+        /// <param name="salary">Конечная неотрицательная базовая зарплата.</param>
         /// <param name="bank">Начальная банковская стратегия.</param>
-        /// <exception cref="System.ArgumentException">Имя пустое или состоит из пробелов.</exception>
-        /// <exception cref="System.ArgumentOutOfRangeException">Зарплата отрицательная или неконечная.</exception>
-        /// <exception cref="System.ArgumentNullException">Банковская стратегия не передана.</exception>
+        /// <exception cref="System.ArgumentException">
+        /// Выбрасывается, если имя пустое или состоит из пробелов.
+        /// </exception>
+        /// <exception cref="System.ArgumentOutOfRangeException">
+        /// Выбрасывается, если зарплата отрицательная, бесконечная или равна NaN.
+        /// </exception>
+        /// <exception cref="System.ArgumentNullException">
+        /// Выбрасывается, если банковская стратегия равна <c>null</c>.
+        /// </exception>
         public Scientist(string name, double salary, IBankService bank)
-            : base(name, salary, bank, "Научный сотрудник") { }
+            : base(name, salary, bank, "Научный сотрудник")
+        {
+        }
     }
 }

@@ -1,75 +1,154 @@
 ﻿using System;
-namespace EmployeeLab6.Domain {
+
+namespace EmployeeLab6.Domain
+{
     /// <summary>
-    /// Хранит данные сотрудника, выбирает текущую стратегию выплаты и делегирует построение описания отдельному компоненту.
+    /// Базовый абстрактный класс сотрудника предприятия.
+    /// Хранит основные данные, текущую банковскую стратегию и цепочку описания должности.
     /// </summary>
-    public abstract class Employee {
-        private IEmployeeInfo _info; // Здесь меняется только цепочка описания.
+    public abstract class Employee
+    {
+        private IEmployeeInfo _info;
         private double _baseSalary;
         private IBankService _bankService;
 
         /// <summary>
-        /// Создаёт сотрудника с должностью, допустимой зарплатой и начальной банковской стратегией.
+        /// Инициализирует базовые поля сотрудника, его начальную должность и банковскую стратегию.
         /// </summary>
-        /// <param name="name">Непустое имя сотрудника; пробелы по краям удаляются.</param>
-        /// <param name="salary">Конечная неотрицательная месячная зарплата до комиссии.</param>
-        /// <param name="bank">Начальная банковская стратегия.</param>
-        /// <param name="position">Непустое название должности для начального описания.</param>
-        /// <exception cref="System.ArgumentException">Имя или название должности отсутствуют либо состоят только из пробельных символов.</exception>
-        /// <exception cref="System.ArgumentOutOfRangeException">Зарплата отрицательная, бесконечная или равна NaN.</exception>
-        /// <exception cref="System.ArgumentNullException">Банковская стратегия не передана.</exception>
-        protected Employee(string name, double salary, IBankService bank, string position) {
-            if (string.IsNullOrWhiteSpace(name)) throw new ArgumentException("Введите имя.", nameof(name));
+        /// <param name="name">Непустое имя сотрудника.</param>
+        /// <param name="salary">Конечная неотрицательная базовая месячная зарплата.</param>
+        /// <param name="bank">Начальная стратегия расчёта выплаты через банк.</param>
+        /// <param name="position">Непустое название должности сотрудника.</param>
+        /// <exception cref="System.ArgumentException">
+        /// Выбрасывается, если имя или название должности пусты либо состоят из пробелов.
+        /// </exception>
+        /// <exception cref="System.ArgumentOutOfRangeException">
+        /// Выбрасывается, если зарплата отрицательная, бесконечная или равна NaN.
+        /// </exception>
+        /// <exception cref="System.ArgumentNullException">
+        /// Выбрасывается, если банковский сервис равен <c>null</c>.
+        /// </exception>
+        protected Employee(string name, double salary, IBankService bank, string position)
+        {
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                throw new ArgumentException("Имя сотрудника не может быть пустым.", nameof(name));
+            }
+
             Name = name.Trim();
-            BaseSalary = salary; // Используем ту же проверку, что и при изменении.
+            BaseSalary = salary;
             BankService = bank;
             _info = new PositionInfo(position);
         }
 
         /// <summary>
-        /// Получает имя, заданное при создании сотрудника.
+        /// Получает имя сотрудника.
         /// </summary>
-        /// <value>Имя без начальных и конечных пробелов.</value>
+        /// <value>Непустое имя сотрудника без лишних пробелов по краям.</value>
         public string Name { get; }
+
         /// <summary>
-        /// Получает или задаёт месячную зарплату до удержания комиссии.
+        /// Получает или задаёт базовую месячную зарплату сотрудника.
         /// </summary>
-        /// <value>Конечная неотрицательная сумма; ноль допустим.</value>
-        /// <exception cref="System.ArgumentOutOfRangeException">При записи задана отрицательная или неконечная сумма.</exception>
-        public double BaseSalary {
+        /// <value>Конечное неотрицательное число.</value>
+        /// <exception cref="System.ArgumentOutOfRangeException">
+        /// Выбрасывается при попытке установить отрицательное, бесконечное или NaN-значение.
+        /// </exception>
+        public double BaseSalary
+        {
             get { return _baseSalary; }
-            set { SalaryValidation.Check(value); _baseSalary = value; }
+            set
+            {
+                SalaryValidation.Check(value);
+                _baseSalary = value;
+            }
         }
+
         /// <summary>
-        /// Получает или заменяет банковскую стратегию без пересоздания сотрудника.
+        /// Получает или заменяет текущую стратегию перечисления зарплаты без пересоздания сотрудника.
         /// </summary>
-        /// <value>Текущая ненулевая стратегия расчёта выплаты.</value>
-        /// <exception cref="System.ArgumentNullException">При записи передано null.</exception>
-        public IBankService BankService {
+        /// <value>Активная реализация интерфейса <see cref="IBankService"/>.</value>
+        /// <exception cref="System.ArgumentNullException">
+        /// Выбрасывается при попытке присвоить <c>null</c>.
+        /// </exception>
+        public IBankService BankService
+        {
             get { return _bankService; }
-            set { _bankService = value ?? throw new ArgumentNullException(nameof(value)); }
+            set
+            {
+                if (value == null)
+                {
+                    throw new ArgumentNullException(nameof(value));
+                }
+
+                _bankService = value;
+            }
         }
+
         /// <summary>
-        /// Получает описание из текущей цепочки компонентов.
+        /// Получает текущий компонент описания сотрудника для дальнейшего оборачивания декоратором.
         /// </summary>
-        /// <returns>Название должности с добавленными характеристиками либо только название должности.</returns>
-        public string GetInfo() => _info.GetInfo();
+        /// <value>Текущий верхний элемент цепочки <see cref="IEmployeeInfo"/>.</value>
+        public IEmployeeInfo Info
+        {
+            get { return _info; }
+        }
+
         /// <summary>
-        /// Передаёт текущую базовую зарплату текущей банковской стратегии.
+        /// Возвращает текстовую информацию о должности сотрудника и всех его характеристиках.
         /// </summary>
-        /// <returns>Сумма к перечислению, вычисленная выбранной стратегией.</returns>
-        public double CalculateSalary() => BankService.CalculateSalary(BaseSalary);
+        /// <returns>Строка с названием должности и добавленными сведениями.</returns>
+        public virtual string GetInfo()
+        {
+            return _info.GetInfo();
+        }
+
         /// <summary>
-        /// Дополняет текущее описание, не заменяя сотрудника и не изменяя его зарплату или банк.
+        /// Проверяет, добавлена ли сотруднику характеристика с указанным ключом.
         /// </summary>
-        /// <param name="decorate">Функция, получающая прежнее описание и возвращающая декоратор над ним.</param>
-        /// <exception cref="System.ArgumentNullException">Функция не передана.</exception>
-        /// <exception cref="System.InvalidOperationException">Функция вернула null вместо декоратора.</exception>
-        /// <remarks>Если создание декоратора завершается исключением, прежнее описание не заменяется.</remarks>
-        public void AddInfo(Func<IEmployeeInfo, EmployeeDecorator> decorate) {
-            if (decorate == null) throw new ArgumentNullException(nameof(decorate));
-            // Конструктор сначала проверяет сведения; при ошибке старое описание сохраняется.
-            _info = decorate(_info) ?? throw new InvalidOperationException("Не создан декоратор.");
+        /// <param name="featureKey">Текстовый ключ проверяемой характеристики.</param>
+        /// <returns>
+        /// Возвращает <c>true</c>, если характеристика присутствует у сотрудника; иначе — <c>false</c>.
+        /// </returns>
+        public virtual bool HasFeature(string featureKey)
+        {
+            return _info.HasFeature(featureKey);
+        }
+
+        /// <summary>
+        /// Вычисляет итоговую сумму к перечислению с использованием текущей банковской стратегии.
+        /// </summary>
+        /// <returns>Итоговая выплата сотруднику.</returns>
+        public virtual double CalculateSalary()
+        {
+            return BankService.CalculateSalary(BaseSalary);
+        }
+
+        /// <summary>
+        /// Применяет новый декоратор к текущему описанию сотрудника, сохраняя его тип и состояние.
+        /// </summary>
+        /// <param name="decoratedInfo">Декоратор, созданный поверх текущего значения свойства <see cref="Info"/>.</param>
+        /// <exception cref="System.ArgumentNullException">
+        /// Выбрасывается, если параметр <paramref name="decoratedInfo"/> равен <c>null</c>.
+        /// </exception>
+        /// <exception cref="System.ArgumentException">
+        /// Выбрасывается, если переданный декоратор не оборачивает текущее описание данного сотрудника.
+        /// </exception>
+        public virtual void ApplyDecorator(EmployeeDecorator decoratedInfo)
+        {
+            if (decoratedInfo == null)
+            {
+                throw new ArgumentNullException(nameof(decoratedInfo));
+            }
+
+            if (decoratedInfo.InnerInfo != _info)
+            {
+                throw new ArgumentException(
+                    "Декоратор должен оборачивать текущее описание данного сотрудника.",
+                    nameof(decoratedInfo));
+            }
+
+            _info = decoratedInfo;
         }
     }
 }

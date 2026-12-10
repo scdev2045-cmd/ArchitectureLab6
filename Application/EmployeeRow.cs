@@ -1,47 +1,55 @@
-﻿namespace EmployeeLab6.Application {
+﻿namespace EmployeeLab6.Application
+{
     /// <summary>
-    /// Представляет неизменяемый снимок данных для вывода в интерфейсе.
+    /// DTO объект, представляющий неизменяемый снимок данных сотрудника для отображения в интерфейсе
     /// </summary>
-    public sealed class EmployeeRow {
+    public class EmployeeRow
+    {
         /// <summary>
-        /// Создаёт снимок записи без передачи изменяемого сотрудника в интерфейс.
+        /// Создаёт снимок данных сотрудника для передачи в слой представления.
         /// </summary>
         /// <param name="name">Имя сотрудника.</param>
-        /// <param name="info">Должность и добавленные характеристики.</param>
-        /// <param name="bank">Название текущего банка.</param>
-        /// <param name="salary">Месячная сумма до комиссии.</param>
-        /// <param name="payment">Сумма к перечислению, уже рассчитанная банком.</param>
-        internal EmployeeRow(string name, string info, string bank, double salary, double payment) {
+        /// <param name="info">Должность и все добавленные характеристики.</param>
+        /// <param name="bank">Название текущего банковского сервиса.</param>
+        /// <param name="salary">Базовая месячная зарплата.</param>
+        /// <param name="payment">Итоговая сумма к перечислению, рассчитанная банком.</param>
+        public EmployeeRow(string name, string info, string bank, double salary, double payment)
+        {
             Name = name;
             Info = info;
             Bank = bank;
             Salary = salary;
             Payment = payment;
         }
+
         /// <summary>
-        /// Получает имя сотрудника на момент чтения записи.
+        /// Получает имя сотрудника.
         /// </summary>
-        /// <value>Имя сотрудника.</value>
+        /// <value>Строка с именем сотрудника.</value>
         public string Name { get; }
+
         /// <summary>
-        /// Получает сформированное описание.
+        /// Получает полное текстовое описание должности и характеристик сотрудника.
         /// </summary>
-        /// <value>Должность и добавленные характеристики.</value>
+        /// <value>Строка, сформированная методом <c>GetInfo()</c>.</value>
         public string Info { get; }
+
         /// <summary>
-        /// Получает название стратегии на момент чтения записи.
+        /// Получает название текущего банковского сервиса сотрудника.
         /// </summary>
-        /// <value>Название банковского сервиса.</value>
+        /// <value>Название банка.</value>
         public string Bank { get; }
+
         /// <summary>
-        /// Получает исходную зарплату на момент чтения записи.
+        /// Получает базовую месячную зарплату сотрудника.
         /// </summary>
-        /// <value>Месячная сумма до комиссии.</value>
+        /// <value>Сумма зарплаты до расчёта банковским сервисом.</value>
         public double Salary { get; }
+
         /// <summary>
-        /// Получает рассчитанную выплату на момент чтения записи.
+        /// Получает итоговую сумму к выплате сотруднику.
         /// </summary>
-        /// <value>Сумма к перечислению после комиссии.</value>
+        /// <value>Сумма к перечислению после расчёта текущей стратегией.</value>
         public double Payment { get; }
     }
 }

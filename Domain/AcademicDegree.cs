@@ -1,49 +1,100 @@
 ﻿using System;
-namespace EmployeeLab6.Domain {
+
+namespace EmployeeLab6.Domain
+{
     /// <summary>
-    /// Дополняет описание сведениями об учёной степени и защите диссертации.
+    /// Декоратор, добавляющий к описанию сотрудника сведения о наличии учёной степени.
     /// </summary>
-    public sealed class AcademicDegree : EmployeeDecorator {
+    public class AcademicDegree : EmployeeDecorator
+    {
         /// <summary>
-        /// Получает область науки.
+        /// Ключ характеристики наличия учёной степени.
         /// </summary>
-        /// <value>Название области либо пустая строка, если оно не указано.</value>
+        public const string FeatureKeyName = "AcademicDegree";
+
+        /// <summary>
+        /// Получает область наук, по которой защищена диссертация.
+        /// </summary>
+        /// <value>Название области наук либо пустая строка, если оно не указано.</value>
         public string ScienceArea { get; }
+
         /// <summary>
-        /// Получает тему диссертации.
+        /// Получает тему диссертационной работы.
         /// </summary>
-        /// <value>Тема либо пустая строка, если она не указана.</value>
+        /// <value>Тема диссертации либо пустая строка, если она не указана.</value>
         public string DissertationTitle { get; }
+
         /// <summary>
-        /// Получает год защиты.
+        /// Получает год защиты диссертации.
         /// </summary>
-        /// <value>Год от 1 до текущего года включительно либо null.</value>
+        /// <value>Год защиты от 1 до текущего года включительно либо <c>null</c>.</value>
         public int? Year { get; }
+
         /// <summary>
-        /// Создаёт декоратор учёной степени с необязательными сведениями о защите.
+        /// Создаёт декоратор учёной степени с необязательными сведениями о защите диссертации.
         /// </summary>
         /// <param name="inner">Предыдущее описание сотрудника.</param>
-        /// <param name="area">Область науки; null и пустая строка означают отсутствие сведений.</param>
-        /// <param name="title">Тема диссертации; null и пустая строка означают отсутствие сведений.</param>
-        /// <param name="year">Год защиты или null, если год не указан.</param>
-        /// <exception cref="System.ArgumentNullException">Предыдущее описание не передано.</exception>
-        /// <exception cref="System.ArgumentOutOfRangeException">Год меньше 1 или больше текущего года.</exception>
-        public AcademicDegree(IEmployeeInfo inner, string area, string title, int? year) : base(inner) {
+        /// <param name="area">Область наук (может быть пустой или <c>null</c>).</param>
+        /// <param name="title">Тема диссертационной работы (может быть пустой или <c>null</c>).</param>
+        /// <param name="year">Год защиты диссертации либо <c>null</c>.</param>
+        /// <exception cref="System.ArgumentNullException">
+        /// Выбрасывается, если параметр <paramref name="inner"/> равен <c>null</c>.
+        /// </exception>
+        /// <exception cref="System.ArgumentOutOfRangeException">
+        /// Выбрасывается, если указанный год меньше 1 или больше текущего года.
+        /// </exception>
+        public AcademicDegree(IEmployeeInfo inner, string area, string title, int? year)
+            : base(inner, FeatureKeyName)
+        {
             if (year.HasValue && (year.Value < 1 || year.Value > DateTime.Today.Year))
-                throw new ArgumentOutOfRangeException(nameof(year), "Недопустимый год защиты.");
-            ScienceArea = (area ?? "").Trim();
-            DissertationTitle = (title ?? "").Trim();
+            {
+                throw new ArgumentOutOfRangeException(nameof(year), "Недопустимый год защиты диссертации.");
+            }
+
+            if (area == null)
+            {
+                ScienceArea = string.Empty;
+            }
+            else
+            {
+                ScienceArea = area.Trim();
+            }
+
+            if (title == null)
+            {
+                DissertationTitle = string.Empty;
+            }
+            else
+            {
+                DissertationTitle = title.Trim();
+            }
+
             Year = year;
         }
+
         /// <summary>
-        /// Формирует текст об учёной степени и добавляет только заполненные сведения о защите.
+        /// Формирует текст о наличии учёной степени и добавляет заполненные сведения о диссертации.
         /// </summary>
-        /// <returns>Сообщение о наличии степени с указанными областью, темой и годом.</returns>
-        protected override string GetDetails() {
+        /// <returns>Строка с информацией об учёной степени и указанными параметрами защиты.</returns>
+        protected override string GetDetails()
+        {
             string text = "есть учёная степень";
-            if (ScienceArea.Length > 0) text += ", область: " + ScienceArea;
-            if (DissertationTitle.Length > 0) text += ", тема: " + DissertationTitle;
-            if (Year.HasValue) text += ", год защиты: " + Year.Value;
+
+            if (ScienceArea.Length > 0)
+            {
+                text = text + ", область: " + ScienceArea;
+            }
+
+            if (DissertationTitle.Length > 0)
+            {
+                text = text + ", тема: " + DissertationTitle;
+            }
+
+            if (Year.HasValue)
+            {
+                text = text + ", год защиты: " + Year.Value;
+            }
+
             return text;
         }
     }
